@@ -1,0 +1,3 @@
+#!/bin/bash
+inputfile=${1:-"-"}
+cat "$inputfile" | awk '{out=""; for(i=5;i<=NF;i++){ if($i ~ /membercount[:]?/) break; out=out $i " " }; sub(/[[:space:]]+$/, "", out); print out}' | grep -v '[*]' | grep -v '[+]' 

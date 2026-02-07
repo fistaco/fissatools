@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+KNOWN_CRONJOB_NAMES = [
+    "apache2",
+    "apt-compat",
+    "dpkg",
+    "logrotate",
+    "man-db",
+    "plocate",
+    "sysstat",
+    "wtmpdb",
+    "e2scrub_all",
+    "php"
+]
+
+if __name__ == "__main__":
+    for name in KNOWN_CRONJOB_NAMES:
+        print(name)

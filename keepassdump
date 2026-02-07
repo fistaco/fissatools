@@ -1,0 +1,9 @@
+#!/bin/bash
+if [[ -z "$1" ]]; then
+	echo "Usage: $(basename $0) Database.kdbx password"
+	exit
+fi
+
+kdbx_filepath="$1"
+kdbx_password="$2"
+echo "$kdbx_password" | keepassxc-cli export -f csv "$kdbx_filepath" | column -s ',' -t

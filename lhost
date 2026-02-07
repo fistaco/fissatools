@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# Check if tun0 exists
+if ! ip addr show tun0 &> /dev/null; then
+    echo "Interface tun0 not found."
+    exit 1
+fi
+
+# Extract the IPv4 address for tun0
+ip_addr=$(ip -4 addr show tun0 | grep -oP '(?<=inet\s)\d+(\.\d+){3}')
+
+if [ -n "$ip_addr" ]; then
+    echo "$ip_addr"
+else
+    echo "No IPv4 address assigned to tun0."
+fi

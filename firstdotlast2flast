@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+import argparse
+
+
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("usersfile", type=str, help="File containing usernames formatted as Firstname.Lastname")
+    return parser.parse_args()
+
+
+# Converts a given file of usernames formatted as "Firstname.Lastname" to a list of usernames formatted as "flastname"
+if __name__ == "__main__":
+    args = parse_args()
+    with open(args.usersfile, "r") as f:
+        usernames = [line.rstrip() for line in f.readlines()]
+
+    for username in usernames:
+        [firstname, lastname] = username.lower().split(".")
+        converted_username = f"{firstname[0]}{lastname}"
+        print(converted_username)

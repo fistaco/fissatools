@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+
+# Usage function
+usage() {
+  cat <<EOF
+Usage: $0 -i IP [IP ...] -pr PROTOCOL [PROTOCOL ...] -u USER -p PASSWORD [--paired-credentials]
+
+Options:
+  -i,  --ips                 One or more IP addresses
+  -pr, --protocols           One or more protocols
+  -u,  --users               Single username
+  -p,  --passwords           Single password
+  -pa, --paired-credentials  Use paired credentials (append --no-bruteforce to nxc)
+  -h,  --help                Show this help message
+
+Example:
+  $0 -i 192.168.0.1 192.168.0.2 -pr smb rdp -u users.txt -p passwords.txt -pa
+EOF
+}
+
+# Initialize arrays and variables
+ips=()
+protocols=()
+user=""
+password=""
+paired_credentials=false
+
+# Show usage if no arguments
+if [[ $# -eq 0 ]]; then
+  usage
+  exit 1
+fi
+
+# Parse arguments
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -i|--ips)
+      shift
+      while [[ $# -gt 0 ]] && [[ ! "$1" =~ ^- ]]; do
+        ips+=("$1")
+        shift
+      done
+      continue
+      ;;
+    -pr|--protocols)
+      shift
+      while [[ $# -gt 0 ]] && [[ ! "$1" =~ ^- ]]; do
+        protocols+=("$1")
+        shift
+      done
+      continue
+      ;;
+    -u|--users)
+      shift
+      user="$1"
+      ;;
+    -p|--passwords)
+      shift
+      password="$1"
+      ;;
+    -pa|--paired-credentials)
+      paired_credentials=true
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1"
+      usage
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+# Check required arguments
+if [[ ${#ips[@]} -eq 0 ]]; then
+  echo "Error: no IPs provided with -i/--ips"
+  usage
+  exit 1
+fi
+if [[ ${#protocols[@]} -eq 0 ]]; then
+  echo "Error: no protocols provided with -pr/--protocols"
+  usage
+  exit 1
+fi
+if [[ -z "$user" ]]; then
+  echo "Error: no user provided with -u/--users"
+  usage
+  exit 1
+fi
+if [[ -z "$password" ]]; then
+  echo "Error: no password provided with -p/--passwords"
+  usage
+  exit 1
+fi
+
+# Determine optional flag suffix
+no_bruteforce_flag=""
+if [[ "$paired_credentials" == true ]]; then
+  no_bruteforce_flag="--no-bruteforce"
+fi
+
+# Nested loop over IPs and Protocols
+for proto in "${protocols[@]}"; do
+  echo "[\$] nxc $proto ${ips[*]} -u $user -p $password ${no_bruteforce_flag}"
+  nxc "$proto" "${ips[@]}" -u "$user" -p "$password" ${no_bruteforce_flag}
+  echo "[\$] nxc $proto ${ips[*]} -u $user -p $password --local-auth ${no_bruteforce_flag}"
+  nxc "$proto" "${ips[@]}" -u "$user" -p "$password" --local-auth ${no_bruteforce_flag}
+done

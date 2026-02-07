@@ -1,0 +1,8 @@
+#!/bin/bash
+ip="$1"
+nmap -T4 -sS $ip
+nmap -T4 -sS -p- -oN nmap.txt $ip
+getports nmap.txt
+nmap -T4 -sS -p- -sC -sV -oN nmap.txt $ip
+nmap -T4 -sS -p $(cat ports.txt) --script "*vuln*" $ip
+nmap -T4 -sU --top 300 $ip

@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+import argparse
+import re
+import subprocess
+
+
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("ip", help="Target IP")
+    parser.add_argument("user", help="Username for authentication")
+    parser.add_argument("password", help="Password for authentication")
+
+    return parser.parse_args()
+
+
+def exec_cmd(cmd: list[str], output_splitlines=True) -> list[str] | str:
+    """Executes the given command with `subprocess.run` and returns the output."""
+    output = subprocess.run(cmd, capture_output=True, text=True).stdout
+    output_lines = output.splitlines()
+
+    return output_lines if output_splitlines else output
+
+
+def extract_rid(string) -> str | None:
+    match = re.search(r'rid:\[(.*?)\]', string)
+    if not match:
+        print(f"ERROR: no rid found in string: {string}")
+        return None
+    
+    return match.group(1)
+
+
+def print_group_members(group_rid, rid_to_user, rid_to_group, rpc_command, prefix=""):
+    group = rid_to_group[group_rid]
+    print(f"{group} =========")
+
+    prefix = prefix + "\t"
+
+    member_lines = exec_cmd(rpc_command)
+    member_rids = [extract_rid(line) for line in member_lines]
+    for member_rid in member_rids:
+        if member_rid in rid_to_user:
+            print(f"{prefix}{rid_to_user[member_rid]}")
+        elif member_rid in rid_to_group:
+            print(f"{prefix}{rid_to_group[member_rid]}")
+            print_group_members(member_rid, rid_to_user, rid_to_group, rpc_command, prefix=prefix)
+        else:
+            print(f"{prefix}Unknown RID: {member_rid}")
+
+
+def main():
+    args = parse_args()
+
+    rpc_command_base = ["rpcclient", "-U", f"{args.user}%{args.password}", args.ip, "-c"]
+    rpc_enumdomusers = rpc_command_base + ["enumdomusers"]
+    rpc_enumdomgroups = rpc_command_base + ["enumdomgroups"]
+    rpc_enumcoredomgroups = rpc_command_base + ["enumalsgroups domain"]
+
+    # Retrieve and extract domain users
+    user_lines = exec_cmd(rpc_enumdomusers)
+    rid_to_user = {
+        extract_rid(line): re.search(r'user:\[(.*?)\]', line).group(1)
+        for line in user_lines
+    }
+
+    # Retrieve and extract domain groups
+    domain_group_lines = exec_cmd(rpc_enumdomgroups)
+    core_dom_group_lines = exec_cmd(rpc_enumcoredomgroups)
+    rid_to_group = {
+        extract_rid(line): re.search(r'group:\[(.*?)\]', line).group(1)
+        for line in domain_group_lines + core_dom_group_lines
+    }
+
+    # Query each group's members and print the members' names
+    for group_rid in rid_to_group.keys():
+        cmd = rpc_command_base + [f"querygroupmem {group_rid}"]
+        members = print_group_members(group_rid, rid_to_user, rid_to_group, cmd)
+
+
+if __name__ == "__main__":
+    main()

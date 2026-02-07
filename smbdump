@@ -1,0 +1,21 @@
+#!/bin/bash
+if [[ -z "$1" ]] || [[ -z "$2" ]] || [[ -z "$3" ]]; then
+    echo "Usage: $(basename $0) \$smbcreds \$ip \$share_name"
+    exit
+fi
+
+set -e
+set -x
+
+credentials="$1"
+target_ip="$2"
+share_name="$3"
+
+original_dir="$PWD"
+share_dir="$PWD/$share_name"
+
+echo "Dumping contents of //$ip/$share_name into new directory $share_dir..."
+mkdir "$share_dir"
+cd "$share_dir"
+smbclient -U "$credentials" //$target_ip/"$share_name" -c 'recurse on; prompt off; mget *'
+cd "$original_dir"
