@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+f1="$1"
+f2="$2"
+
+missing=$(rg -F -x -v -f <(sort -u "$f2") "$f1" || true)
+
+if [[ -z "$missing" ]]; then
+  echo "✅ All lines from $f1 exist in $f2"
+  exit 0
+else
+  echo "❌ Missing lines:"
+  echo "$missing"
+  exit 1
+fi
