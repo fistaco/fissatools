@@ -1,0 +1,3 @@
+#!/bin/bash
+inp=${1:-/dev/stdin}
+cat "$inp" | awk '!x[$0]++'                                                                                                                                                            
